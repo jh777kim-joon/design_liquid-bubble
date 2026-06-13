@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Liquid Glass · 유리가 된 글자</title>
+<!-- Recipe reproduced with the anti-patterns removed:
+     text stays in the DOM (SEO/a11y/selection); glass faked with CSS+SVG, not WebGL;
+     full-bleed sky is a tiny self-contained shader, not a video file. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#13314a; --ink2:#3a5d7d; --accent:#3aa0ff; --white:#f6fbff;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow-x:hidden;background:#bfe4ff}
+body{font-family:'Fraunces',serif;color:var(--ink);min-height:340vh}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block}
+
+/* glass UI pill — the honest "one line of CSS" glass */
+.nav{position:fixed;top:22px;left:50%;transform:translateX(-50%);z-index:6;
+  display:flex;gap:26px;align-items:center;padding:11px 22px;border-radius:100px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);
+  backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);
+  box-shadow:0 8px 32px rgba(40,90,140,.18);
+  font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#1c466b}
+.nav span{color:#1c466b}.nav .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+
+.stage{position:relative;z-index:2;pointer-events:none}
+.scene{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:0 7vw;opacity:0;will-change:opacity,transform}
+.kick{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.42em;text-transform:uppercase;
+  color:#1c466b;margin-bottom:26px;opacity:.8}
+
+/* glass typography — DOM text, liquid via SVG, frosted via backdrop-filter */
+.glass{position:relative;display:inline-block;padding:.18em .42em;border-radius:28px;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.55);
+  backdrop-filter:blur(8px) saturate(140%);-webkit-backdrop-filter:blur(8px) saturate(140%);
+  box-shadow:0 10px 50px rgba(40,90,150,.20),inset 0 1px 0 rgba(255,255,255,.7)}
+.liquid{filter:url(#liquid)}
+h1{font-weight:300;font-size:clamp(44px,10vw,128px);line-height:.98;letter-spacing:-.035em;
+  color:#0f2f4a;text-shadow:0 2px 30px rgba(120,180,255,.35)}
+h1 em{font-style:italic;font-weight:500;
+  background:linear-gradient(100deg,#2f8fff,#7ad0ff 55%,#bfe3ff);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.scene p{margin-top:30px;max-width:540px;font-size:clamp(15px,2.1vw,19px);line-height:1.65;color:#28506f;
+  font-weight:400}
+.hud{position:fixed;z-index:6;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.3em;
+  text-transform:uppercase;color:rgba(28,70,107,.6)}
+.hud.bl{left:24px;bottom:22px}.hud.br{right:24px;bottom:22px;text-align:right}
+.prog{position:fixed;left:0;right:0;bottom:0;height:2px;z-index:6;background:rgba(58,160,255,.12)}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3aa0ff,#bfe3ff);box-shadow:0 0 12px #3aa0ff}
+@media (prefers-reduced-motion:reduce){.liquid{filter:none}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<nav class="nav"><span class="dot"></span><span>Liquid&nbsp;Glass</span><span style="opacity:.6">Studio</span><span style="opacity:.6">Work</span><span style="opacity:.6">Contact</span></nav>
+
+<div class="stage">
+  <section class="scene" data-t="0.04">
+    <div class="kick">00 / Refraction</div>
+    <h1 class="glass liquid">어떤 글자든,<br><em>유리가 된다.</em></h1>
+    <p>하늘을 등진 투명한 타이포그래피. 스크롤하면 글자가 액체처럼 일렁입니다.</p>
+  </section>
+  <section class="scene" data-t="0.34">
+    <div class="kick">01 / Depth</div>
+    <h1 class="glass liquid">배경은 <em>하늘</em>,<br>앞은 빛.</h1>
+    <p>평평한 색이 못 내는 깊이는, 뒤에 살아 움직이는 하늘을 두면 생깁니다.</p>
+  </section>
+  <section class="scene" data-t="0.64">
+    <div class="kick">02 / Drift</div>
+    <h1 class="glass liquid">떠오르는 <em>거품</em>.</h1>
+    <p>가볍게 표류하는 입자가 화면에 숨을 불어넣습니다.</p>
+  </section>
+  <section class="scene" data-t="0.93">
+    <div class="kick">FIN</div>
+    <h1 class="glass liquid">맑게, <em>가볍게.</em></h1>
+    <p>연한 파랑과 흰색 — 차분함과 명료함.</p>
+  </section>
+</div>
+
+<div class="hud bl">DOM TEXT · CSS+SVG GLASS</div>
+<div class="hud br">WEBGL · SKY + BUBBLES</div>
+<div class="prog"><i id="pbar"></i></div>
+
+<!-- liquid displacement filter (applied to DOM text, animated by scroll) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="liquid" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence id="turb" type="fractalNoise" baseFrequency="0.009 0.013" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap id="disp" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const canvas=document.getElementById('gl');
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+  const DPR=Math.min(devicePixelRatio||1,1.6);
+  renderer.setPixelRatio(DPR);
+  renderer.autoClear=false;
+
+  // ---------- SKY (fullscreen shader, ortho pre-pass) ----------
+  const skyScene=new THREE.Scene();
+  const skyCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+  const skyMat=new THREE.ShaderMaterial({
+    depthTest:false,depthWrite:false,
+    uniforms:{iTime:{value:0},iRes:{value:new THREE.Vector2(1,1)},pan:{value:0}},
+    vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position,1.0);}`,
+    fragmentShader:`
+      precision highp float; varying vec2 vUv; uniform float iTime; uniform vec2 iRes; uniform float pan;
+      float h(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.3);return fract(p.x*p.y);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p);float a=h(i),b=h(i+vec2(1,0)),c=h(i+vec2(0,1)),d=h(i+vec2(1,1));
+        vec2 u=f*f*(3.-2.*f);return mix(mix(a,b,u.x),mix(c,d,u.x),u.y);}
+      float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);
+        for(int i=0;i<5;i++){v+=a*n(p);p=m*p;a*=.5;}return v;}
+      void main(){
+        vec2 uv=vUv; float asp=iRes.x/iRes.y; vec2 p=vec2(uv.x*asp,uv.y);
+        float y=uv.y+pan*0.12;
+        // soft blue -> white vertical gradient
+        vec3 top=vec3(0.42,0.68,0.97), mid=vec3(0.66,0.84,1.0), bot=vec3(0.93,0.97,1.0);
+        vec3 sky=mix(bot,mid,smoothstep(0.0,0.55,y)); sky=mix(sky,top,smoothstep(0.5,1.0,y));
+        // drifting soft clouds
+        vec2 cp=p*1.6+vec2(iTime*0.012,pan*0.4);
+        float c=fbm(cp+fbm(cp*0.5+iTime*0.01));
+        c=smoothstep(0.45,1.05,c);
+        sky=mix(sky,vec3(1.0),c*0.6*smoothstep(0.15,0.9,y));
+        // faint warm glow upper area (sun behind haze)
+        float glow=exp(-distance(uv,vec2(0.72,0.88))*2.4);
+        sky+=vec3(1.0,0.96,0.86)*glow*0.25;
+        gl_FragColor=vec4(sky,1.0);
+      }`
+  });
+  skyScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),skyMat));
+
+  // ---------- BUBBLES (perspective points) ----------
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(56,1,0.1,200);
+  camera.position.set(0,0,20);
+
+  // bubble sprite: transparent core, bright rim, specular dot, faint iridescence
+  const bs=document.createElement('canvas');bs.width=bs.height=128;const bx=bs.getContext('2d');
+  let rg=bx.createRadialGradient(64,64,30,64,64,63);
+  rg.addColorStop(0,'rgba(255,255,255,0)');
+  rg.addColorStop(0.82,'rgba(210,235,255,0.05)');
+  rg.addColorStop(0.93,'rgba(255,255,255,0.55)');
+  rg.addColorStop(0.97,'rgba(180,220,255,0.85)');
+  rg.addColorStop(1,'rgba(255,255,255,0)');
+  bx.fillStyle=rg;bx.beginPath();bx.arc(64,64,63,0,7);bx.fill();
+  // iridescent tint arc
+  bx.globalCompositeOperation='lighter';
+  let ig=bx.createRadialGradient(50,46,4,52,50,40);
+  ig.addColorStop(0,'rgba(255,210,235,0.5)');ig.addColorStop(1,'rgba(190,235,255,0)');
+  bx.fillStyle=ig;bx.beginPath();bx.arc(54,50,40,0,7);bx.fill();
+  // specular highlight
+  bx.fillStyle='rgba(255,255,255,0.9)';bx.beginPath();bx.arc(46,44,7,0,7);bx.fill();
+  const tex=new THREE.CanvasTexture(bs);
+
+  const NB=reduce?180:760;
+  const bg=new THREE.BufferGeometry(),pos=new Float32Array(NB*3),siz=new Float32Array(NB);
+  const meta=[];
+  for(let i=0;i<NB;i++){
+    const x=(Math.random()*2-1)*26, y=(Math.random()*2-1)*22, z=(Math.random()*2-1)*10-2;
+    pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;
+    siz[i]=0.5+Math.random()*Math.random()*4.5;
+    meta.push({sp:0.006+Math.random()*0.02, sway:Math.random()*6.28, swf:0.2+Math.random()*0.6, amp:0.2+Math.random()*0.6});
+  }
+  bg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  bg.setAttribute('aSize',new THREE.BufferAttribute(siz,1));
+  const bmat=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,depthTest:true,blending:THREE.NormalBlending,
+    uniforms:{tex:{value:tex},scale:{value:innerHeight*DPR}},
+    vertexShader:`attribute float aSize;uniform float scale;varying float vA;
+      void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);
+        gl_PointSize=aSize*scale/(-mv.z);vA=clamp(1.0-(-mv.z-6.0)/40.0,0.25,1.0);
+        gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`uniform sampler2D tex;varying float vA;
+      void main(){vec4 t=texture2D(tex,gl_PointCoord);gl_FragColor=vec4(t.rgb,t.a*vA);}`
+  });
+  const bubbles=new THREE.Points(bg,bmat);
+  scene.add(bubbles);
+
+  function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);
+    camera.aspect=w/h;camera.updateProjectionMatrix();
+    skyMat.uniforms.iRes.value.set(w,h);bmat.uniforms.scale.value=h*DPR;}
+  addEventListener('resize',resize);resize();
+
+  // ---------- scroll + liquid text ----------
+  const scenesEl=[...document.querySelectorAll('.scene')],pbar=document.getElementById('pbar');
+  const disp=document.getElementById('disp');
+  const sp=()=>{const m=document.body.offsetHeight-innerHeight;return Math.min(1,Math.max(0,scrollY/Math.max(1,m)));};
+
+  let p=0,prev=0,liq=0,t0=performance.now();
+  function frame(){
+    const t=(performance.now()-t0)*0.001, target=sp();
+    p+=(target-p)*0.09; const vel=Math.abs(p-prev); prev=p;
+
+    // sky drift + parallax
+    skyMat.uniforms.iTime.value=t; skyMat.uniforms.pan.value=p;
+    // bubbles rise + sway; parallax with scroll
+    const A=bg.attributes.position.array;
+    for(let i=0;i<NB;i++){const m=meta[i];
+      A[i*3+1]+=m.sp; A[i*3]+=Math.sin(t*m.swf+m.sway)*0.004*m.amp;
+      if(A[i*3+1]>24){A[i*3+1]=-24;A[i*3]=(Math.random()*2-1)*26;}
+    }
+    bg.attributes.position.needsUpdate=true;
+    bubbles.position.y=-p*10;                 // parallax
+    camera.position.x=Math.sin(t*0.15)*0.6;   // gentle float
+    camera.lookAt(0,bubbles.position.y*0.2,0);
+
+    // liquid typography: idle wobble + scroll-velocity surge
+    liq += (((reduce?0:1)*(4.0 + Math.sin(t*0.8)*2.0 + vel*900.0)) - liq)*0.12;
+    if(disp) disp.setAttribute('scale', liq.toFixed(2));
+
+    // scene fades
+    scenesEl.forEach(s=>{const st=parseFloat(s.dataset.t),o=Math.max(0,1-Math.abs(p-st)/0.13);
+      s.style.opacity=o; s.style.transform=`translateY(${(p-st)*80}px)`;});
+    pbar.style.width=(p*100)+'%';
+
+    renderer.clear();
+    renderer.render(skyScene,skyCam);
+    renderer.clearDepth();
+    renderer.render(scene,camera);
+    if(!reduce) requestAnimationFrame(frame);
+  }
+  if(!reduce){requestAnimationFrame(frame);}
+  else{ // single static frame
+    skyMat.uniforms.iTime.value=10; skyMat.uniforms.pan.value=0;
+    renderer.clear();renderer.render(skyScene,skyCam);renderer.clearDepth();renderer.render(scene,camera);
+    scenesEl[0].style.opacity=1;
+  }
+})();
+</script>
+</body>
+</html>
